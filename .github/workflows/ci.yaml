@@ -28,8 +28,10 @@ jobs:
         run: '"$RUNNER_TEMP/actionlint" -color'
       - name: actionlint (composite action steps)
         run: |
-          python3 scripts/action_as_workflow.py sbom-dependency-track/action.yml > "$RUNNER_TEMP/action-as-workflow.yaml"
-          "$RUNNER_TEMP/actionlint" -color "$RUNNER_TEMP/action-as-workflow.yaml"
+          for action in sbom-dependency-track setup-trivy; do
+            python3 scripts/action_as_workflow.py "$action/action.yml" > "$RUNNER_TEMP/action-as-workflow.yaml"
+            "$RUNNER_TEMP/actionlint" -color "$RUNNER_TEMP/action-as-workflow.yaml"
+          done
 
   pytest:
     runs-on: ubuntu-latest
