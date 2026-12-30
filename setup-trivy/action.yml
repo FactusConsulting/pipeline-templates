@@ -1,0 +1,47 @@
+name: Set up Trivy
+description: Install pinned Trivy and cache public producer advisories
+inputs:
+  proxy-registry:
+    description: Docker Hub pull-through cache hostname
+    required: true
+  proxy-user:
+    description: Read-only Nexus Docker proxy username (never a publisher)
+    required: false
+  proxy-password:
+    description: Read-only Nexus Docker proxy password
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Validate credentials
+      shell: bash
+      env:
+        USERNAME: ${{ inputs.proxy-user }}
+        PASSWORD: ${{ inputs.proxy-password }}
+      run: |
+        if [[ -z $USERNAME && -z $PASSWORD ]]; then
+          echo '::warning::No read-only Nexus credentials. Using pinned upstream Trivy and default database sources.'
+        elif [[ -z $USERNAME || -z $PASSWORD ]]; then
+          echo '::error::Incomplete read-only Nexus credentials'; exit 1
+        fi
+    - name: Authenticate to Docker proxy
+      if: inputs.proxy-user != ''
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      with:
+        registry: ${{ inputs.proxy-registry }}
+        username: ${{ inputs.proxy-user }}
+        password: ${{ inputs.proxy-password }}
+    - name: Install Trivy 0.77.0 and set database sources
+      id: setup
+      shell: bash
+      env:
+        PROXY: ${{ inputs.proxy-user != '' && inputs.proxy-registry || '' }}
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+    - name: Cache only VEX data for the current UTC hour
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ steps.setup.outputs.cache }}/vex/repositories
+        key: trivy-vex-v1-0.77.0-${{ hashFiles('.trivy-vex-repositories.yaml') }}-${{ steps.setup.outputs.hour }}
+    - name: Refresh and check producer advisories
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/advisories.sh"

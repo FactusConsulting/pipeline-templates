@@ -11,6 +11,25 @@ Portfolio layout in DT: hosts under `hosts`, Kubernetes workloads under `k8s` ->
 CI builds under `build` -> `build/<repo>`. A build is the project `build/<repo>/<image-name>`,
 version = image tag (else short git sha), tag `build`. The grouping parents are created on first use.
 
+## Trivy setup (Linux amd64, Docker)
+
+`setup-trivy` prepares Trivy 0.77.0 for a subsequent `trivy image --vex repo`.
+Use a fresh runner, check out the caller first, and supply its
+`.trivy-vex-repositories.yaml` with enabled repositories named `default`
+and `dhi-vex` (Aqua Security VEX Hub and Docker Hardened Images advisories).
+The action seeds both public indexes from raw.githubusercontent.com, avoiding
+the GitHub Contents API and token/IP restrictions. Pass `proxy-registry`
+for a Docker Hub proxy. Pass **read-only** `proxy-user` and `proxy-password`.
+With neither credential the action warns and uses upstream sources. Partial
+credentials, proxy errors and failed refreshes stop the job.
+
+The installer verifies the scanner manifest and executable, downloads the
+vulnerability DB and configures on-demand Java DB pulls. It rejects a DB
+older than 36 hours. Only VEX repositories enter the Actions cache, keyed
+by scanner version, repository configuration and UTC hour. Both advisory
+sets must have package data and a successful update within the last hour.
+No ignore lists, scan flags or vulnerability policies are set by the action.
+
 ## Versioning
 
 Consumers pin the moving major tag: **`@v1`**. Releases are tagged `vX.Y.Z` (immutable), and the
