@@ -25,7 +25,8 @@ credentials, proxy errors and failed refreshes stop the job.
 
 The installer verifies the scanner manifest and executable, downloads the
 vulnerability DB and configures on-demand Java DB pulls. It rejects a DB
-older than 36 hours. Only VEX repositories enter the Actions cache, keyed
+older than 36 hours. Until 2027-01-07 UTC it accepts, with a warning, the one
+DB published before the aquasecurity/trivy-db#731 outage. Only VEX repositories enter the Actions cache, keyed
 by scanner version, repository configuration and UTC hour. Both advisory
 sets must have package data and a successful update within the last hour.
 No ignore lists, scan flags or vulnerability policies are set by the action.
