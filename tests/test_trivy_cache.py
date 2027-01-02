@@ -41,3 +41,21 @@ def test_incomplete(cache, path):
     (cache / 'vex/repositories' / path).unlink()
     with pytest.raises((ValueError, FileNotFoundError)):
         freshness.check(cache, NOW)
+
+
+@pytest.mark.parametrize('key,updated,now,accepted', [
+    ('db/metadata.json', freshness.OUTAGE_DB, freshness.OUTAGE_END - timedelta(seconds=1), True),
+    ('db/metadata.json', freshness.OUTAGE_DB, freshness.OUTAGE_END, False),
+    ('db/metadata.json', '2026-12-31T07:08:15Z', freshness.OUTAGE_END - timedelta(seconds=1), False),
+    ('vex/repositories/default/cache.json', freshness.OUTAGE_DB, freshness.OUTAGE_END - timedelta(seconds=1), False),
+])
+def test_outage_exception(cache, capsys, key, updated, now, accepted):
+    for path in (cache / 'db/metadata.json', *cache.glob('vex/repositories/*/cache.json')):
+        path.write_text(json.dumps({'UpdatedAt': now.isoformat()}))
+    (cache / key).write_text(json.dumps({'UpdatedAt': updated}))
+    if accepted:
+        freshness.check(cache, now)
+        assert '::warning' in capsys.readouterr().out
+    else:
+        with pytest.raises(ValueError):
+            freshness.check(cache, now)
